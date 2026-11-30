@@ -1,0 +1,21 @@
+name: petclinic
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+    environment:
+      PETCLINIC_SECURITY_ENABLE: ${PETCLINIC_SECURITY_ENABLE:-false}
+    ports:
+      - "9966:9966"
+
+  front:
+    build:
+      context: .
+      dockerfile: infra/docker/front.Dockerfile
+    ports:
+      - "${FRONT_PORT:-4200}:80"
+    depends_on:
+      api:
+        condition: service_healthy
