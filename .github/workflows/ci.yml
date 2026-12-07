@@ -30,9 +30,13 @@ jobs:
       - name: Coverage summary
         if: always()
         run: |
-          if [ -f target/site/jacoco/jacoco.csv ]; then
-            awk -F, 'NR>1 {lm+=$8; lc+=$9; bm+=$6; bc+=$7} END {printf "### API coverage (upstream tests)\nLines: %.1f%%, branches: %.1f%%\n", 100*lc/(lm+lc), 100*bc/(bm+bc)}' \
-              target/site/jacoco/jacoco.csv >> "$GITHUB_STEP_SUMMARY"
+          if [ -f target/site/jacoco/jacoco.xml ]; then
+            python3 - target/site/jacoco/jacoco.xml >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          import sys, xml.etree.ElementTree as ET
+          counters = {c.get("type"): c for c in ET.parse(sys.argv[1]).getroot().findall("counter")}
+          rate = lambda t: 100 * int(counters[t].get("covered")) / (int(counters[t].get("missed")) + int(counters[t].get("covered")))
+          print(f"### API coverage (upstream tests)\nLines: {rate('LINE'):.1f}%, branches: {rate('BRANCH'):.1f}%")
+          EOF
           fi
       - uses: actions/upload-artifact@v4
         if: always()
